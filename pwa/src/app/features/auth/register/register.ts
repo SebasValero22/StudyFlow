@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, OnInit, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { ApiService, UserRegisterDTO } from '../../../core/services/api';
@@ -10,7 +10,7 @@ import { ApiService, UserRegisterDTO } from '../../../core/services/api';
   templateUrl: './register.html',
   styleUrl: './register.scss'
 })
-export class RegisterComponent {
+export class RegisterComponent implements OnInit {
   userData: UserRegisterDTO = {
     name: '',
     email: '',
@@ -20,6 +20,10 @@ export class RegisterComponent {
   loading = signal(false);
 
   constructor(private apiService: ApiService, private router: Router) {}
+
+  ngOnInit() {
+    this.apiService.prewarmServer();
+  }
 
   onSubmit() {
     if (!this.userData.name || !this.userData.email || !this.userData.password) {
@@ -36,7 +40,14 @@ export class RegisterComponent {
       },
       error: (err) => {
         this.loading.set(false);
-        const msg = typeof err.error === "string" ? err.error : (err.error?.message || err.message || "Error during registration. Please try again."); this.errorMessage.set(msg);
+        if (err.status === 0 || err.status === 504) {
+          this.errorMessage.set('Server is waking up from sleep. Please wait a few seconds and click Register again.');
+        } else {
+          const msg = typeof err.error === 'string'
+            ? err.error
+            : (err.error?.message || err.message || 'Error during registration. Please try again.');
+          this.errorMessage.set(msg);
+        }
         console.error('Registration error:', err);
       }
     });
